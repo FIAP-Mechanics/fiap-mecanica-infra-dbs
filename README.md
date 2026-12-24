@@ -1,16 +1,19 @@
 # fiap-mecanica-infra-dbs
 
-Infraestrutura do banco de dados gerenciado da Oficina Mecânica (Tech Challenge, Fase 3): **Amazon RDS for PostgreSQL**
-provisionado com Terraform. É o **repositório 3 de 4**.
+Infraestrutura do banco de dados gerenciado da Oficina Mecânica (Tech Challenge, Fase 4): **Amazon RDS for PostgreSQL**
+provisionado com Terraform.
 
-**APIs:** [collection Postman](https://github.com/FIAP-Mechanics/fiap-mecanica/blob/main/postman/mecanica-completa.postman_collection.json) · [OpenAPI da Lambda](https://github.com/FIAP-Mechanics/fiap-mecanica-lambda/blob/main/openapi.yaml).
+**APIs:** [collection Postman](https://github.com/FIAP-Mechanics/fiap-mecanica-k8s-infra/blob/main/postman/mecanica.postman_collection.json) · [OpenAPI da Lambda](https://github.com/FIAP-Mechanics/fiap-mecanica-lambda/blob/main/openapi.yaml).
 
 | Repositório | Papel |
 |---|---|
 | [fiap-mecanica-k8s-infra](https://github.com/FIAP-Mechanics/fiap-mecanica-k8s-infra) | VPC, EKS, dashboards e alertas |
 | **fiap-mecanica-infra-dbs** (este) | RDS PostgreSQL gerenciado |
 | [fiap-mecanica-lambda](https://github.com/FIAP-Mechanics/fiap-mecanica-lambda) | Function serverless de autenticação por CPF |
-| [fiap-mecanica](https://github.com/FIAP-Mechanics/fiap-mecanica) | Microsserviços, API Gateway (Kong) e manifests Kubernetes |
+| [fiap-mecanica-atendimento](https://github.com/FIAP-Mechanics/fiap-mecanica-atendimento) | Ordem de serviço e orquestração da saga (PostgreSQL) |
+| [fiap-mecanica-pagamento](https://github.com/FIAP-Mechanics/fiap-mecanica-pagamento) | Orçamento, Mercado Pago e estorno (PostgreSQL) |
+| [fiap-mecanica-execucao](https://github.com/FIAP-Mechanics/fiap-mecanica-execucao) | Fila, diagnóstico, reparo e estoque (MongoDB) |
+| [fiap-mecanica-cadastro](https://github.com/FIAP-Mechanics/fiap-mecanica-cadastro) | Clientes, veículos, serviços, funcionários e login (PostgreSQL) |
 
 ## O que este repositório provisiona
 
@@ -20,7 +23,7 @@ a porta 5432 vindo dos nós do EKS. A regra de entrada da Lambda é criada no re
 `db_security_group_id`.
 
 Os bancos lógicos de cada microsserviço, os usuários e a view `v_cliente_autenticacao` **não** são criados aqui: como o RDS é privado,
-Jobs no cluster (`rds-bootstrap` e `auth-cpf-db-init`) os criam no deploy do repositório da aplicação. O schema vem do Hibernate de cada serviço.
+Jobs no cluster (`rds-bootstrap` e `auth-cpf-db-init`) os criam no workflow `Plataforma` do `fiap-mecanica-k8s-infra`. O schema vem do Hibernate de cada serviço.
 
 Outputs consumidos pelos outros repositórios: `db_host`, `db_port`, `db_security_group_id`.
 
@@ -67,7 +70,7 @@ Validação sem credenciais: `terraform fmt -check && terraform init -backend=fa
 - `deploy.yml`: push em `homologacao` aplica a **homologação**; push em `main` aplica **produção** (Environment `producao` com aprovação).
 - Em `Settings > Environments > homologacao` ou `producao`, configure os secrets `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
   `AWS_SESSION_TOKEN` e `DATABASE_PASSWORD`, e a variable `TF_STATE_BUCKET`. `AWS_REGION` é opcional e usa `us-east-1` por padrão.
-  A senha deve coincidir com `DATABASE_PASSWORD` no mesmo Environment do repositório da aplicação.
+  A senha deve coincidir com `DATABASE_PASSWORD` no mesmo Environment do `fiap-mecanica-k8s-infra`.
 
 Regras do repositório: `main` e `homologacao` protegidas (sem commit direto, pull request obrigatório). O usuário
 `soat-architecture` tem acesso de leitura.
